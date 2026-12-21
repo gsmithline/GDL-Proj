@@ -4,8 +4,6 @@ Does building **action-relabeling symmetry** into a neural network help it learn
 better mechanisms — more sample-efficiently, and with better generalization
 outside the training distribution?
 
-This is the implementation of the project proposal (Gabe Smithline, Nov 2026).
-It runs on a laptop CPU in minutes; there is no GPU path and nothing to download.
 
 ## The setup
 
@@ -24,20 +22,17 @@ actually steer agents toward a jointly better profile to earn anything.
 ### Two design decisions worth knowing
 
 **Welfare is differentiable, so there are no labels.** The logit equilibrium is
-solved by damped fixed-point iteration *unrolled inside the autograd graph*
-(`gdl/behavior.py`). Welfare is therefore a differentiable function of the
-mechanism, and models train by maximizing it directly. No supervised targets, no
-need to precompute optimal mechanisms.
+solved by damped fixed-point iteration (`gdl/behavior.py`). Welfare is therefore a differentiable function of the
+mechanism, and models train by maximizing it directly. No supervised targets, no need to precompute optimal mechanisms.
 
 **The logit equilibrium is selection-free.** Nash would force an arbitrary
 equilibrium choice in multi-equilibrium games, and any ordering-based tie-break
-silently breaks permutation equivariance — which would corrupt the exact metric
-this project is trying to measure. The logit equilibrium is unique at moderate
-`λ` and equivariant by construction.
+silently breaks permutation equivariance,  which would corrupt the exact metric
+this project is trying to measure. Hence we use the logit equilibrium  `λ` and it is equivariant by construction.
 
 ## The three architectures
 
-All three share the same base MLP and have **identical parameter counts**, so any
+All three share the same base MLP and have identical parameter counts, so any
 difference is attributable to the symmetry prior rather than to capacity.
 
 | Kind | Symmetry knowledge |
@@ -97,7 +92,7 @@ result, and exceeding it means finding structure outside the candidate set.
 ## Results
 
 Main comparison: **5 seeds, 120 epochs, `A=3`, `n_train=512`**
-(`runs/20261201-103538`). Robustness: 3 seeds (`runs/robustness-20261201-104930`).
+(`runs/20261201-103538`). 3 seeds (`runs/robustness-20261201-104930`).
 Figures regenerate with `python scripts/make_figures.py`.
 
 ### 1. Mechanism quality and symmetry
@@ -112,11 +107,10 @@ Equivariant  +0.878 ± 0.037  +1.548 ± 0.079        1.36e-08         0.98
 Reference points: doing nothing `+0.987`, best enumerated candidate `+1.591`.
 
 The ordering is clean with non-overlapping error bars. The sharpest point is in
-the last two columns rather than the first: **augmentation improves welfare
-without conferring the symmetry.** It closes about half the welfare gap while
-leaving symmetry error at `1.03e-01` — the same order of magnitude as the plain
-MLP's `1.56e-01`, and seven orders from the constrained model. Knowing a
-symmetry and obeying one are different things.
+the last two columns rather than the first: augmentation improves welfare
+without conferring the symmetry. It closes about half the welfare gap while
+leaving symmetry error at `1.03e-01` the same order of magnitude as the plain
+MLP's `1.56e-01`, and seven orders from the constrained model.
 
 ### 2. Sample efficiency
 
@@ -127,8 +121,8 @@ MLP + aug  +0.609 ± 0.166  +0.651 ± 0.006  +0.720 ± 0.068  +0.709 ± 0.017
 Equivariant +0.617 ± 0.054 +0.732 ± 0.103  +0.770 ± 0.137  +0.854 ± 0.057
 ```
 
-The equivariant model trained on **64** games beats the plain MLP trained on
-**512** — roughly an 8× data multiplier. Honestly though: against *augmentation*
+The equivariant model trained on 64 games beats the plain MLP trained on
+512 roughly an 8× data multiplier. Honestly though: against augmentation
 it is not separable at `n=64` (`0.617 ± 0.054` vs `0.609 ± 0.166`) or at `n=256`.
 Clean separation appears at `n=128` and `n=512`.
 
@@ -141,15 +135,11 @@ MLP + aug      +0.684 ± 0.018  +0.667 ± 0.033    +0.620 ± 0.031
 Equivariant    +0.868 ± 0.020  +0.862 ± 0.023    +0.800 ± 0.026
 ```
 
-All three stay positive under shift and degrade modestly. Relative drop from
-`normal` to `common_interest`: −13% (MLP), −9% (aug), −8% (equivariant). The
-ordering is preserved but the effect is small — this is the weakest of the four
-results and should not be oversold.
+All three stay positive under shift and degrade modestly. Relative drop from `normal` to `common_interest`: −13% (MLP), −9% (aug), −8% (equivariant). 
 
 ### 4. Behavioral misspecification
 
-Mechanism frozen after training at `λ=2`, then scored against other
-rationalities, with the enumerated baseline recomputed at each `λ`.
+Mechanism frozen after training at `λ=2`, then scored against other rationalities, with the enumerated baseline recomputed at each `λ`.
 
 ```
 model          lam=0.5      lam=1      lam=2      lam=4      lam=8
@@ -158,64 +148,13 @@ MLP + aug       +0.902     +0.854     +0.715     +0.612     +0.576
 Equivariant     +0.830     +0.905     +0.873     +0.795     +0.751
 ```
 
-No model collapses; all degrade gracefully as agents become more rational. The
+No model collapses, all degrade gracefully as agents become more rational. The
 equivariant model degrades least (−14% from `λ=2` to `λ=8`, against −25% for the
 plain MLP).
 
-**But the advantage inverts at low rationality.** At `λ=0.5` the equivariant
-model (`0.830`) is beaten by augmentation (`0.902`) and merely ties the plain MLP
-(`0.825`). When agents barely respond to incentives the welfare landscape is
-nearly flat, and the symmetry constraint stops paying for itself. The equivariant
-advantage holds at and above the training rationality, not universally.
+At `λ=0.5` the equivariant model (`0.830`) is beaten by augmentation (`0.902`) and merely ties the plain MLP
+(`0.825`). When agents barely respond to incentives the welfare landscape is nearly flat, and the symmetry constraint stops paying for itself. The equivariant advantage holds at and above the training rationality, not universally.
 
-### 5. Group truncation
-
-`A=4`, where the full group has 576 elements:
-
-```
-averaging over       |G|  subgrp   norm. score   err vs full G   err vs subgrp
-MLP                    -       -        +0.361        1.56e-01        1.55e-01
-strided subset        16   False        +0.543        9.05e-02        8.69e-02
-strided subset       144   False        +0.733        6.41e-02        5.34e-02
-full group           576    True        +0.722        8.44e-09        8.14e-09
-cyclic subgroup       16    True        +0.640        7.24e-02        8.90e-09
-```
-
-**Welfare and the symmetry guarantee are decoupled.** A 144-element strided
-sample matches the full 576 group on welfare (`0.733 ± 0.065` vs
-`0.722 ± 0.102`) while remaining *seven orders* from equivariant. If you only
-want performance, cheap approximate averaging gets you there. If you want to
-certify that the mechanism treats relabeled actions identically, you must pay for
-closure under composition — coverage is not the same thing.
-
-At equal cost the subgroup still wins on both axes: the cyclic subgroup (16
-elements) beats the strided sample of the same size on welfare (`0.640` vs
-`0.543`) *and* is exactly equivariant with respect to its own elements.
-
-### A note on the metric
-
-`normalized_score` aggregates as a **ratio of means**, not a mean of per-game
-ratios. Individual games can have almost no welfare headroom; dividing per game
-and then averaging lets one such game dominate. At `λ=8` the minimum per-game
-headroom is `~5e-07`, which drove the per-game average to `-257` while the ratio
-of means was an ordinary `+0.64`. Two regression tests pin this.
-
-### What was measured versus what was claimed along the way
-
-Three intermediate claims made during development did not survive more seeds or
-the metric fix, and are recorded here so they do not resurface:
-
-- *Unconstrained models go negative under distribution shift.* An artifact of a
-  single-seed, 30-epoch run. They stay positive (§3).
-- *The plain MLP collapses to −1.6 under misspecification.* The metric bug
-  above, not a behavioral effect. It degrades smoothly (§4).
-- *The equivariant model is ~12× more stable across seeds.* A 3-seed standard
-  deviation is too noisy to support this; re-running the same configuration gave
-  `±0.004` and `±0.036`. At 5 seeds the spreads are comparable (`±0.037` vs
-  `±0.046`).
-
-The *orderings* were stable throughout. The magnitudes and the dramatic effects
-were not.
 
 ## Layout
 
@@ -236,53 +175,3 @@ tests/
   test_symmetry.py     21 tests
 figures/               fig1..fig5, PDF (for LaTeX) + PNG
 ```
-
-### `tests/test_symmetry.py` is the load-bearing file
-
-The most dangerous failure mode in a project like this is a silently
-**asymmetric evaluation harness**. If the behavioral model or welfare objective
-is not invariant to action relabeling, the symmetry-consistency metric measures
-the harness rather than the model, and the equivariant architecture gets credit
-it has not earned. The suite asserts invariance of the equilibrium, the welfare
-objective, and the enumerated baseline — and also asserts that the plain MLP
-*is* measurably non-equivariant, so the comparison cannot become vacuous.
-
-The proposal names this as the most time-consuming part of the project. It is
-pinned down by tests rather than by inspection.
-
-## Extending to auctions and voting
-
-The proposal also names multi-item auctions and voting. The seam is deliberate:
-anything satisfying this contract drops into `train.py` and `evaluate.py`
-unchanged.
-
-- a sampler `(n, ...) -> instances`
-- a group action on instances and on mechanism parameters
-- a differentiable `social_welfare(instances, params) -> (B,)`
-- a set of enumerable candidate mechanisms
-
-For auctions the group becomes bidder × item relabelings and the budget layer is
-replaced by an allocation simplex plus payment rule; the equivariance machinery
-in `models.py` is reusable as-is.
-
-## Known limitations
-
-- **2 players only.** `N_PLAYERS = 2` is isolated in `gdl/games.py` but the
-  einsums in `behavior.py` are written for two.
-- **The budget is always spent in full.** A mechanism that would rather not
-  intervene neutralizes itself by spreading the budget evenly (a flat subsidy
-  cancels in the softmax), so this costs no real expressiveness — but it does
-  mean "no intervention" is reached only in the limit.
-- **Trained at a single `λ`.** Misspecification is now *measured* (see above)
-  but not *mitigated* — no model is trained against a distribution over `λ`,
-  which is the obvious fix if the `λ=4` collapse holds up.
-- **Payoffs are not normalized** before entering the network. Per-game
-  standardization would hand the models some OOD robustness for free; it is left
-  out so the generalization numbers stay honest.
-
-## References
-
-1. Rahme, Jelassi, Bruna, Weinberg. *A Permutation-Equivariant Neural Network
-   Architecture for Auction Design.* AAAI 35(6):5664–5672, 2021.
-2. Liu, Marris, Piliouras, Gemp, Heess. *NfgTransformer: Equivariant
-   Representation Learning for Normal-form Games.* ICLR 2024.
