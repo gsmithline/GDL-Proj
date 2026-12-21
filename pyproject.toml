@@ -1,0 +1,22 @@
+[project]
+name = "gdl-mechanism-design"
+version = "0.1.0"
+description = "Geometric deep learning for mechanism design: do symmetry priors help learn better mechanisms?"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "matplotlib>=3.7"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["gdl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
