@@ -1,9 +1,5 @@
 # Geometric Deep Learning for Mechanism Design
 
-Does building **action-relabeling symmetry** into a neural network help it learn
-better mechanisms — more sample-efficiently, and with better generalization
-outside the training distribution?
-
 
 ## The setup
 
@@ -16,7 +12,7 @@ outside the training distribution?
 | **Symmetry group** | Per-player action relabelings, `S_A × S_A`. |
 
 The subsidy shifts the incentives agents face, but welfare is always scored on
-the original payoffs — intervention is a cost, not a gain. A mechanism has to
+the original payoffs intervention is a cost, not a gain. A mechanism has to
 actually steer agents toward a jointly better profile to earn anything.
 
 ### Two design decisions worth knowing
